@@ -144,10 +144,12 @@ def evaluate(model, args):
             source, reference, output = (
                 t.cpu().numpy() for t in (current[2], style[2], preview)
             )
+            projections = (target @ dirs).sort(0).values
             row = dict(
                 content=src,
                 style=dst,
-                style_sw1=sw1(y, (target @ dirs).sort(0).values, dirs).item(),
+                input_sw1=sw1(x, projections, dirs).item(),
+                style_sw1=sw1(y, projections, dirs).item(),
                 cube_sw1=sw1(latent, (cube @ dirs).sort(0).values, dirs).item(),
                 cycle_rmse=(back - x).square().mean().sqrt().item(),
                 gray_ssim=gray_ssim(source, output),

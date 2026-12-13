@@ -42,6 +42,33 @@ class HistogramEncoder(nn.Module):
         return self.predict_hist(hist(rgb, self.bins))
 
 
+class HistogramConv3D(nn.Module):
+    """Local filters in joint RGB space; keep the coarse 4x4x4 color grid."""
+
+    bins = 16
+
+    def __init__(self):
+        super().__init__()
+        self.net = nn.Sequential(
+            nn.Conv3d(1, 16, 3, padding=1),
+            nn.SiLU(),
+            nn.Conv3d(16, 32, 3, stride=2, padding=1),
+            nn.SiLU(),
+            nn.Conv3d(32, 64, 3, stride=2, padding=1),
+            nn.SiLU(),
+            nn.Flatten(),
+            nn.Linear(64 * 4**3, 512),
+            nn.SiLU(),
+            nn.Linear(512, 8195),
+        )
+
+    def predict_hist(self, h):
+        return self.net((h.sqrt() * self.bins**1.5).reshape(-1, 1, 16, 16, 16))
+
+    def forward(self, rgb):
+        return self.predict_hist(hist(rgb, self.bins))
+
+
 class ImageEncoder(nn.Module):
     def __init__(self):
         super().__init__()
@@ -55,6 +82,8 @@ class ImageEncoder(nn.Module):
 def build_encoder(kind):
     if kind == "b6":
         return ImageEncoder()
+    if kind == "conv16":
+        return HistogramConv3D()
     if kind in ("hist8", "hist16", "hist32"):
         return HistogramEncoder(int(kind[4:]))
     raise ValueError(f"Unsupported encoder: {kind}")

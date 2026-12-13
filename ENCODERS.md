@@ -46,10 +46,28 @@ is v_teacher(q,t), not z−x. The cache and reduced query count are deviations
 from the original 10240 fresh pixels per image. All branches use the same
 deterministic draws, independent of dropout and parameter initialization.
 
+## Three-way pilot
+
+    python encoder_pilot.py --bf16
+    python progress.py
+
+After the 800-item bank is ready, the pilot runs hist16, conv16 and b6
+sequentially on CUDA. Each gets 1000 Adam updates from scratch, seed 42,
+and a checkpoint every 250 steps. BF16 applies only to encoder training.
+Omit --bf16 on GPUs without support. Use a new --out when changing precision.
+Each run evaluates the same 50 dev pairs in FP32. The driver checks pair IDs
+and input SW1 values before combining results. The output directory
+results/encoder_pilot contains comparison.csv and comparison.png (the first
+four pairs in order). Regenerate them with --report-only. The model folders
+include history.jsonl with interval training loss and peak allocated MiB,
+and dev/pairs.csv with individual scores. Input SW1 measures the palette
+distance to the style before transfer. Improved pairs have lower style SW1
+than input SW1. High grayscale SSIM alone can also mean almost no transfer.
+
 ## Controlled comparison
 
 Train from scratch on the same machine and the same bank. Start sequentially
-with the first two commands, then run the resolution ablation. The 10000-step
+with the first three commands, then run the resolution ablation. The 10000-step
 budget and learning rate are provisional settings. A short timing run can use
 --steps 100 and later resume to --steps 10000. Use the same flags for all
 models. --bf16 optionally autocasts the encoder on supported CUDA hardware.
@@ -57,15 +75,20 @@ The generated RF is always evaluated in FP32.
 
     python train_encoder.py b6 --device cuda --steps 10000
     python train_encoder.py hist16 --device cuda --steps 10000
+    python train_encoder.py conv16 --device cuda --steps 10000
     python train_encoder.py hist8 --device cuda --steps 10000
     python train_encoder.py hist32 --device cuda --steps 10000
 
 - B6 follows the original RGB memory reshape and normalization. Random
   flips and quarter turns preserve the histograms. An ImageNet initialization
   or a pretrained B6 teacher is not used.
-- Histogram networks consume a normalized joint RGB histogram, with square-root
-  features scaled by the square root of its dimension, and two 512-unit
-  SiLU layers. The three bin counts are per channel. Model sizes differ.
+- Both histogram architectures use a normalized joint RGB histogram with
+  square-root features scaled by the square root of its dimension.
+  The MLP uses two 512-unit SiLU layers. Bin counts are per channel.
+- Conv16 applies three 3×3×3 convolutions over RGB bins with 16, 32, 64
+  channels and strides 1, 2, 2, each followed by SiLU. Flattening the
+  64×4×4×4 output preserves coarse absolute color location for the
+  512-unit SiLU head. Both models predict 8195 parameters.
 - Effective batch size is 8 with microbatches of 2. BatchNorm in B6 sees
   microbatches. Adam uses a constant 0.0001 learning rate. The budget,
   batch statistics and data differ from the full paper experiment.
@@ -78,6 +101,7 @@ The generated RF is always evaluated in FP32.
 
     python evaluate_encoders.py results/encoders/b6/encoder.pt --split dev
     python evaluate_encoders.py results/encoders/hist16/encoder.pt --split dev
+    python evaluate_encoders.py results/encoders/conv16/encoder.pt --split dev
 
 Use --split test only after fixing the configuration on dev. Each split
 pairs each image with its successor and wraps around. Dev uses DIV2K

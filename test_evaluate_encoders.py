@@ -64,6 +64,7 @@ class EvaluationTests(unittest.TestCase):
             self.assertEqual(means["cycle_rmse"], 0)
             self.assertAlmostEqual(means["gray_ssim"], 1)
             self.assertGreater(means["style_sw1"], 0)
+            self.assertEqual(means["style_sw1"], means["input_sw1"])
             self.assertGreater(means["cube_sw1"], 0)
             self.assertGreater(means["total_ms"], means["transfer_ms"])
             self.assertEqual(

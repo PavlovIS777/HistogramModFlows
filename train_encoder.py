@@ -135,6 +135,8 @@ def fit(a):
             loss.backward()
             accumulator += loss.detach()
         opt.step()
+        if step == 1 and not all(torch.isfinite(p).all() for p in net.parameters()):
+            raise FloatingPointError("Nonfinite parameter after first update")
         save = step % a.every == 0 or step == a.steps
         if save or step % a.log_every == 0:
             mse = accumulator.item() / (step - since)
@@ -149,9 +151,14 @@ def fit(a):
                 velocity_mse=mse,
                 session_seconds=round(elapsed, 2),
                 eta_seconds=int(elapsed * (a.steps - step) / (step - start)),
+                peak_mib=round(torch.cuda.max_memory_allocated() / 2**20, 1)
+                if cuda
+                else None,
             )
             print(json.dumps(status), flush=True)
             atomic(a.out / "status.json", status)
+            with (a.out / "history.jsonl").open("a", encoding="utf8") as log:
+                print(json.dumps(status), file=log)
         if save:
             model = dict(kind=a.kind, step=step, model=net.state_dict(), config=config)
             atomic(
@@ -172,7 +179,7 @@ def fit(a):
 
 def arguments(argv=None):
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument("kind", choices=["b6", "hist8", "hist16", "hist32"])
+    p.add_argument("kind", choices=["b6", "hist8", "hist16", "hist32", "conv16"])
     p.add_argument("--bank", type=Path, default=Path("results/bank"))
     p.add_argument("--out", type=Path)
     p.add_argument(

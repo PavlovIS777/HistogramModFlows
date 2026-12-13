@@ -1,4 +1,4 @@
-"""Single snapshot of teacher/cache progress, safe to call while both jobs run."""
+"""Show teacher, cache and encoder pilot progress while the jobs run."""
 
 from pathlib import Path
 import argparse
@@ -27,6 +27,18 @@ def snapshot(root):
     path = root / "bank" / "manifest.json"
     if path.exists():
         print("Bank manifest available. Encoder training will verify all file hashes.")
+    for kind in ("hist16", "conv16", "b6"):
+        folder = root / "encoder_pilot" / kind
+        path = folder / "status.json"
+        if path.exists():
+            row = json.loads(path.read_text())
+            text = f"{kind}  {row['step']}/{row['steps']}  MSE {row['velocity_mse']:.6g}"
+            if row["eta_seconds"]:
+                text += f"  ETA ~{row['eta_seconds']} s"
+            if (folder / "dev" / "summary.json").exists():
+                dev = json.loads((folder / "dev" / "summary.json").read_text())
+                text += f"  dev style SW1 {dev['mean']['style_sw1']:.5f}"
+            print(text)
 
 
 if __name__ == "__main__":

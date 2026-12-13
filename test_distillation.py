@@ -42,6 +42,19 @@ class DistillationTests(unittest.TestCase):
             self.assertEqual(y.shape, (2, 8195))
             torch.testing.assert_close(y, model(rgb.flip(2)), rtol=0, atol=0)
 
+    def test_conv16(self):
+        rgb = torch.rand(2, 8, 8, 3)
+        red = torch.tensor([[[[1.0, 0.0, 0.0]]]])
+        self.assertEqual(hist(red, 16).view(16, 16, 16)[15, 0, 0], 1)
+        model = build_encoder("conv16")
+        theta = model(rgb)
+        shuffled = rgb.flatten(1, 2)[:, torch.randperm(64)].reshape_as(rgb)
+        torch.testing.assert_close(theta, model(shuffled), atol=0, rtol=0)
+        field = velocity(theta, torch.rand(2, 32, 3), torch.rand(2, 32, 1))
+        field.square().mean().backward()
+        grad = model.net[0].weight.grad
+        self.assertTrue(torch.isfinite(grad).all() and grad.abs().sum() > 0)
+
     def test_matched_queries(self):
         bank = dict(
             x=torch.rand(4, 24, 3),
