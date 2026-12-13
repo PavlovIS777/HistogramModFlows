@@ -5,6 +5,8 @@ is identical but pixel positions change? This repository contains the B6
 permutation study and individual RF teacher pilots. Neither
 experiment starts a full training run.
 
+[Stage 2.2: shared teacher data, encoder training and evaluation](ENCODERS.md)
+
 ## Stage 2.1 / Individual RGB teachers
 
 [Training, checkpoints and export](TEACHERS.md) · [Pilot results](reports/pilot/summary.csv)
