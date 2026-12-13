@@ -91,6 +91,14 @@ def build_encoder(kind):
 
 def load_encoder(path, device):
     ck = torch.load(path, map_location="cpu", weights_only=True)
+    if "kind" not in ck:
+        from pathlib import Path
+        from prepare import WEIGHTS, check
+
+        check(Path(path), WEIGHTS)
+        net = ImageEncoder()
+        net.encoder.load_state_dict(ck)
+        return net.to(device).eval()
     net = build_encoder(ck["kind"])
     net.load_state_dict(ck["model"])
     return net.to(device).eval()

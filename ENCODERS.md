@@ -51,14 +51,21 @@ deterministic draws, independent of dropout and parameter initialization.
     python encoder_pilot.py --bf16
     python progress.py
 
-After the 800-item bank is ready, the pilot runs hist16, conv16 and b6
-sequentially on CUDA. Each gets 1000 Adam updates from scratch, seed 42,
+Run python prepare.py to fetch the published B6. To evaluate only that
+checkpoint without any training or teacher bank, run
+
+    python evaluate_encoders.py data/b6.pt --split dev --out results/encoder_pilot/official_b6/dev
+
+The pilot evaluates the published checkpoint and trains hist16 and conv16
+on the 800-item bank. Add --train-b6 to reproduce the original matched-budget
+pilot with a fresh B6 instead. Each locally trained model gets 1000 Adam updates, seed 42,
 and a checkpoint every 250 steps. BF16 applies only to encoder training.
 Omit --bf16 on GPUs without support. Use a new --out when changing precision.
 Each run evaluates the same 50 dev pairs in FP32. The driver checks pair IDs
 and input SW1 values before combining results. The output directory
-results/encoder_pilot contains comparison.csv and comparison.png (the first
-four pairs in order). Regenerate them with --report-only. The model folders
+results/encoder_pilot contains comparison_official.csv and comparison_official.png
+(comparison.csv and comparison.png with --train-b6), showing the first
+four pairs in order. Regenerate them with --report-only. The local training folders
 include history.jsonl with interval training loss and peak allocated MiB,
 and dev/pairs.csv with individual scores. Input SW1 measures the palette
 distance to the style before transfer. Improved pairs have lower style SW1

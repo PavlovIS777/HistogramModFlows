@@ -2,7 +2,17 @@
 
 [Protocol](../../ENCODERS.md) · [Main comparison](comparison.csv)
 
-RTX 4070 Ti, PyTorch 2.13.0+cu130, seed 42. Run python encoder_pilot.py --bf16.
+## Published checkpoint reference
+
+Run python encoder_pilot.py --bf16 for the [published B6 comparison](comparison_official.csv).
+On the same 50 dev pairs the published checkpoint reached mean style SW1
+0.04224 versus 0.06864 for conv16 and 0.12201 for hist16. It beat conv16
+on 47 pairs. This measures transfer quality under a shared evaluation protocol.
+Training data and budgets differ. The official training cost is left blank.
+
+## Matched training budget
+
+RTX 4070 Ti, PyTorch 2.13.0+cu130, seed 42. Run python encoder_pilot.py --bf16 --train-b6.
 All encoders started from scratch with Adam at 1e-4. Training seconds cover
 the update loop, excluding bank construction, loading and validation.
 Mean input SW1 was 0.16301 on the same 50 dev pairs. Lower style SW1 is better.
