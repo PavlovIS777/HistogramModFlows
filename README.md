@@ -145,3 +145,17 @@ Eight flows at width 1024 and 512 pixels took 79.11 s (33.33 s first stage,
 0.0851 after 50k and 0.0751 after Reflow. One pilot group gives a planning
 estimate of 2 h 45 min for 800 images with 20% of wall time reserved.
 
+
+## Inspect shuffled style images
+
+The permutation run saves all eleven lossless shuffled RGB inputs and their
+corresponding preview transfers for the first repeat of each selected example.
+To view the whole 20-pair gallery without recomputing all five repeats:
+
+    uv run --no-project python permutation.py --pairs 20 --examples 20 --repeats 1 --out results/gallery
+    uv run --no-project python gallery.py results/gallery
+
+Open results/gallery/index.html locally. Select a reference and move the slider.
+The middle column is the original transfer. Each input is the actual 528 x 528
+RGB array before the upstream reshape. Click a thumbnail to view the PNG.
+The comparison sheets show 0, 10, 30, 50 and 100 percent selected positions.

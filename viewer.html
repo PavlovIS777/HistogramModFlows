@@ -1,0 +1,39 @@
+<!doctype html><html lang="ru"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ModFlows · перестановка пикселей</title>
+<style>
+body{background:#12161c;color:#f5f6fa;font:16px system-ui;margin:3vw auto;width:min(94vw,1300px)}
+h1{font-size:clamp(20px,3vw,34px);letter-spacing:-.03em}p,figcaption{color:#c1cbd9}
+nav,main,footer{display:flex;align-items:center;gap:18px}nav{flex-wrap:wrap}
+select,button{padding:9px;background:#273345;color:white;border:1px solid #49566a;border-radius:6px}
+input{flex:1;accent-color:#63dfce}output{color:#63dfce;font-size:23px;width:62px}
+figure{margin:0;flex:1;min-width:0}img{width:100%;height:min(29vw,49vh);object-fit:contain;background:#090c10}
+figcaption{margin:18px 0 8px}footer{margin-top:20px;flex-wrap:wrap}strong{color:#63dfce}
+@media(max-width:680px){main{flex-wrap:wrap}figure{flex:1 0 44%}img{height:42vw}}
+</style>
+<h1>Как перестановка цветов меняет перенос?</h1>
+<p>ModFlows B6 · DIV2K · повтор 1. Двигайте ползунок или нажимайте ← и →. Нажмите на изображение для просмотра в полном размере.</p>
+<nav><label>Референс <select id="pair"></select></label><label for="slider">Доля перемешанных позиций</label>
+<input id="slider" type="range" min="0" max="10" value="5"><output id="pct"></output><button id="reset">Исходный вид</button></nav>
+<main>
+<figure><figcaption>Референс после перестановки</figcaption><a><img id="styleImg" alt="Референс"></a></figure>
+<figure><figcaption>Перенос без перестановки</figcaption><a><img id="base" alt="Оригинальный перенос"></a></figure>
+<figure><figcaption>Перенос после перестановки</figcaption><a><img id="result" alt="Результат"></a></figure>
+</main><footer id="stats"></footer><p id="links"></p>
+<script>
+const rows=/*DATA*/[], el=id=>document.getElementById(id);
+const pair=el('pair'), slider=el('slider');
+for(const id of new Set(rows.map(r=>r.style)))pair.add(new Option(id,id));
+function show(){
+ const b=pair.value,k=+slider.value,r=rows.find(x=>x.style===b&&Math.round(x.alpha*10)===k);
+ el('pct').textContent=k*10+'%';
+ for(const [id,file] of [['styleImg','shuffle'+k],['base','p0'],['result','p'+k]]){
+  const img=el(id);img.src=b+'_'+file+'.png';img.parentNode.href=img.src;img.parentNode.target='_blank';
+ }
+ el('stats').innerHTML='Изменение скорости <strong>'+Number(r.velocity).toFixed(4)+'</strong> RMSE (0–255) <strong>'+(255*r.rmse).toFixed(2)+'</strong> SW1 до палитры <strong>'+Number(r.sw1).toFixed(4)+'</strong>';
+ el('links').innerHTML='<a style="color:inherit" href="'+b+'_content.png">Исходный кадр '+r.content+'</a> · <a style="color:inherit" href="'+b+'_comparison.png">Сравнение пяти уровней</a>';
+}
+slider.oninput=pair.onchange=show;el('reset').onclick=()=>{slider.value=0;show()};
+document.onkeydown=e=>{if(e.target!==slider&&e.target!==pair&&['ArrowLeft','ArrowRight'].includes(e.key)){slider.value=+slider.value+(e.key==='ArrowLeft'?-1:1);show()}};
+show();
+</script></html>

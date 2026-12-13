@@ -103,7 +103,9 @@ def experiment(a, writer, archive):
                 if not torch.isfinite(metrics).all() or (not k and metrics[:2].max() > 1e-5):
                     raise RuntimeError(f'Invalid metrics at {b} {rep} {p}: {metrics}')
                 writer.writerow([b, c, rep, p, *metrics.tolist()])
-                if j < a.examples and rep == 0 and k in (0, 5, 10):
+                if j < a.examples and rep == 0:
+                    rgb8 = np.rint(perm.reshape(528, 528, 3)*255).astype(np.uint8)
+                    Image.fromarray(rgb8).save(a.out/f'{b}_shuffle{k}.png', compress_level=1)
                     render(flow, full_z, content.size, a.out/f'{b}_p{k}.png')
         print(f'{j+1}/{a.pairs} style {b}, content {c}', flush=True)
 
