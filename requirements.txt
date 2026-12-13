@@ -4,3 +4,4 @@ pillow>=10,<14
 torchvision>=0.19,<1
 matplotlib>=3.8,<4
 einops>=0.7,<1
+scipy>=1.12,<2

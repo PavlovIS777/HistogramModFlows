@@ -5,7 +5,77 @@ is identical but pixel positions change? This repository contains the B6
 permutation study and an independent teacher training benchmark. Neither
 experiment starts a full training run.
 
-## Reproduce the permutation study
+## Joint content and style permutations
+
+Use the environment and downloads below. Install the updated requirements including SciPy.
+From the repository root, run these commands after prepare.py:
+
+    uv run --no-project python joint.py --device cuda
+    uv run --no-project python joint_report.py
+    uv run --no-project python latent_check.py --device cuda
+
+Open results/joint/index.html directly in a browser. The two sliders select
+independent levels. Linking them matches fractions, with independently drawn
+pixel permutations. The viewer shows repeat zero. Each row has two encoder inputs
+and the transfer. The top row is the original baseline. The bottom row is the
+selected intervention. The output preview uses a thumbnail of the untouched
+source (longest side 320 px). Metrics use sampled original pixels instead.
+
+For a smoke test, use --pairs 1 --repeats 1 --examples 1 --out results/smoke_joint
+and pass results/smoke_joint to joint_report.py as a positional argument.
+For metrics alone use --examples 0 and joint_report.py --metrics-only.
+Rebuild previews from cached first-repeat parameters with joint.py --render-only.
+Use a fresh output directory for each configuration. To redraw the aggregate
+figure without rerunning the network, use joint_report.py reports/joint --metrics-only.
+
+![Joint experiment](reports/joint/grid.png)
+
+| Shuffled at 100% | Target SW1 | Target W1 | Latent A to cube SW1 | Output RMSE vs original transfer |
+|---|---:|---:|---:|---:|
+| Neither | 0.0524 | 0.1238 | 0.0797 | 0.00 |
+| Content only | 0.1102 | 0.2311 | 0.1464 | 30.38 |
+| Style only | 0.0843 | 0.1763 | 0.0797 | 26.32 |
+| Both | 0.0641 | 0.1518 | 0.1464 | 16.98 |
+
+The largest mean error occurs when only the content input is shuffled.
+Both shuffled minus content alone is −0.0462 SW1 (paired 95% interval
+−0.0589 to −0.0339). Both minus style alone is −0.0202 (−0.0294 to −0.0112).
+Both still exceeds the original transfer by 0.0117 (0.0055 to 0.0177).
+These are descriptive results for the selected pairs. Random permutations create
+atypical inputs and a color distribution metric does not measure perceptual quality.
+
+### Protocol and data
+
+- Use the official B6, 8 forward and 8 reverse Euler steps. For each of 20
+  disjoint content/style pairs, generate 11 levels per encoder input and
+  five repeats. Reuse an input's permutation across all levels of the other
+  input within the same repeat. Only the two parameter predictors receive
+  shuffled inputs. The RGBs used for the actual transport always come from
+  unshuffled content. The 1,100 style-only SW1 values and field changes
+  reproduced the preceding experiment exactly on this run.
+- [Trials](reports/joint/raw.csv) contain 12,100 combinations. Columns a and b
+  denote fractions of content and style positions selected. velocity_a/b use
+  RMS vector errors on each original field's trajectory probes. Compare the
+  unclipped forward output with a fixed uniform cube sample (cube_sw1).
+  noise_sw1 is the distance between two independent uniform samples.
+  Compare clipped final colors to the original resized style sample (sw1).
+  Each SW1 uses 4096 samples and the same 64 unit directions. rmse255 is the
+  per-channel change from the original output, scaled to 0–255.
+- At the four corners, w1 is exact **empirical** W1 on the first 512 sampled
+  RGBs from each distribution, via minimum-cost assignment with Euclidean costs.
+  cube_w1 depends only on a, so it repeats across b at a=0 and a=1.
+  Empty entries are unmeasured. W1 and SW1 differ in both scale and estimator.
+- [Means](reports/joint/summary.csv) and [paired differences](reports/joint/contrasts.json)
+  average repeats within each pair before 5000 bootstrap draws over pairs.
+  Interaction is both minus A minus B plus baseline. [Run configuration](reports/joint/run.json).
+- [Exploratory latent diagnostic](reports/joint/latent.csv) uses the cached first
+  repeat only. Directly compare the two forward output distributions using SW1.
+  Means at neither, A only, B only, both were 0.0822, 0.1469, 0.1682 and 0.1562.
+  The reduction in final palette error cannot be inferred solely from closer
+  intermediate distributions.
+
+
+## Reproduce the style-only permutation study
 
 Use one environment per OS. Install [uv](https://docs.astral.sh/uv/), then run
 these commands from the repository root in PowerShell or bash.
@@ -159,4 +229,3 @@ Open results/gallery/index.html locally. Select a reference and move the slider.
 The four panels show content, original style at encoder resolution, shuffled style and the resulting transfer. Each input is the actual 528 x 528
 RGB array before the upstream reshape. Click a thumbnail to view the PNG.
 The comparison sheets show 0, 10, 30, 50 and 100 percent selected positions.
-

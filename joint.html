@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ModFlows B6 · Две перестановки</title>
+<style>
+*{box-sizing:border-box}body{margin:20px auto;background:#0f141b;color:#f5f7fb;font:15px/1.4 system-ui;width:min(95vw,1450px);font-variant-numeric:tabular-nums}
+header,.row,nav,.control,figcaption,.line{display:flex;align-items:center;gap:10px}
+header,figcaption,.line{justify-content:space-between}header,nav,.row,.line{flex-wrap:wrap}
+h1{font-size:clamp(20px,2.1vw,32px);letter-spacing:-.03em;margin:3px 0}
+p,small,span,summary{color:#acbacd}p{margin:8px 0 15px}
+small{font-size:12px;letter-spacing:.13em;font-weight:650;color:#85e7cb}
+select,button{background:#1d2735;color:white;border:1px solid #394658;padding:7px 11px;font:inherit;border-radius:8px;cursor:pointer}
+button:hover,select:hover{border-color:#85e7cb}button[aria-pressed=true]{color:#87f4d5;background:#193e38;border-color:#469f88}
+main{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px 18px}
+figure{margin:0}figure a{display:block;background:#080b10;overflow:hidden;border-radius:10px;cursor:zoom-in}
+img{display:block;object-fit:contain;width:100%;height:clamp(145px,24vh,360px)}
+figcaption{margin-bottom:6px;font-weight:620}figcaption span{font-size:13px;font-weight:400}
+nav{margin:10px 0 15px}nav button{font-size:13px}
+.control{background:#1c2633;padding:10px 13px;border-radius:10px;min-width:0}
+input{flex:1;min-width:30px;color:inherit;accent-color:currentColor;cursor:pointer}
+output{width:53px;text-align:right;font-size:19px;font-weight:650}
+.a{color:#85e7cb}.b{color:#ffc884}.duo{display:grid;grid-template-columns:1fr 1fr;gap:15px}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;padding:13px 0;border-block:1px solid #303a47;margin:16px 0}
+strong{font-size:21px;display:block;font-weight:550}.stats span{font-size:13px}
+summary{cursor:pointer}details img{height:auto;max-height:unset;background:white;border-radius:10px;margin-top:12px}a{color:#85e7cb}
+@media(max-width:800px){body{font-size:13px}main{gap:10px 6px}figcaption{flex-direction:column;align-items:flex-start;gap:0}img{height:clamp(110px,29vw,220px)}.stats{grid-template-columns:1fr 1fr}.duo{grid-template-columns:1fr;gap:6px}.control{padding:5px 10px}nav{gap:5px}nav button{padding:5px 7px}header{gap:4px}}
+</style>
+<header><div><small>MODFLOWS B6　 /　 DIV2K</small><h1>Как меняется перенос цвета?</h1></div>
+<div class="row"><button id="prev" aria-label="Предыдущая пара">←</button><select id="pair" aria-label="Выбор пары"></select><button id="next" aria-label="Следующая пара">→</button></div></header>
+<p>Переставляем RGB-пиксели только на входе энкодера. Веса меняются, а перенос всегда применяется к исходному кадру A.</p>
+<div class="duo">
+<label class="control a">A · Content<input type="range" id="a" min="0" max="10" value="5"><output for="a" id="pa"></output></label>
+<label class="control b">B · Style<input type="range" id="b" min="0" max="10" value="5"><output for="b" id="pb"></output></label>
+</div>
+<nav><button data-pos="0,0">Без перестановок</button><button data-pos="10,0">Только A</button><button data-pos="0,10">Только B</button><button data-pos="10,10">Оба 100%</button>
+<label><input type="checkbox" id="sync"> Синхронно</label></nav>
+<main>
+<figure><figcaption>Content Image <span id="cid"></span></figcaption><a><img id="content" alt="Исходный кадр"></a></figure>
+<figure><figcaption>Style Image <span id="sid"></span></figcaption><a><img id="style" alt="Исходный стиль"></a></figure>
+<figure><figcaption>Базовый перенос <span>0% / 0%</span></figcaption><a><img id="base" alt="Перенос без перестановки"></a></figure>
+<figure><figcaption class="a">Shuffled Content <span id="fa"></span></figcaption><a><img id="sa" alt="Вход A"></a></figure>
+<figure><figcaption class="b">Shuffled Style <span id="fb"></span></figcaption><a><img id="sb" alt="Вход B"></a></figure>
+<figure><figcaption>Итоговый перенос <span id="both"></span></figcaption><a><img id="result" alt="Итоговый перенос"></a></figure>
+</main>
+<section class="stats">
+<div><span>SW1 до палитры B ↓</span><strong id="sw"></strong></div>
+<div><span>SW1 до куба ↓</span><strong id="cube"></strong></div>
+<div><span>RMSE к базовому переносу</span><strong id="err"></strong></div>
+<div><span>Изменение скорости A / B</span><strong id="velocity"></strong></div>
+</section>
+<p id="info"></p>
+<details><summary>Как читать результаты и тепловые карты</summary>
+<p>Сверху показаны входы A и B после приведения к 528 × 528. Внизу — те же цвета после перестановки. Справа обе версии переноса сохраняют пропорции фотографии. Нажмите на изображение, чтобы увеличить.</p>
+<p>Метрики относятся к первому повтору выбранной пары. SW1 использует 4096 цветов и 64 направления. RMSE измеряется по каналам RGB на шкале 0–255. Точный эмпирический W1 рассчитан на 512 цветах для четырёх крайних комбинаций. На графиках — средние по всем парам и повторам.</p>
+<a href="grid.png" target="_blank"><img src="grid.png" alt="Тепловые карты и графики SW1"></a></details>
+<script>
+const rows=/*DATA*/[],el=id=>document.getElementById(id);
+const p=el('pair'),a=el('a'),b=el('b'),sync=el('sync');
+const grid=new Map(rows.map(r=>[[r.style,Math.round(r.a*10),Math.round(r.b*10)].join(),r]));
+const ids=[...new Set(rows.map(r=>r.style))];
+ids.forEach((v,i)=>p.add(new Option('Пара '+(i+1)+' / '+ids.length,v)));
+function fmt(x,n=4){return Number(x).toFixed(n)}
+function show(){
+ const id=p.value,i=+a.value,k=+b.value,r=grid.get([id,i,k].join()),base=grid.get([id,0,0].join());
+ const pa=i*10+'%',pb=k*10+'%';
+ el('pa').textContent=el('fa').textContent=pa;
+ el('pb').textContent=el('fb').textContent=pb;
+ el('both').textContent=pa+' / '+pb;
+ el('cid').textContent='#'+r.content;el('sid').textContent='#'+r.style;
+ for(const [key,file] of Object.entries({content:'a0',style:'b0',base:'0-0',sa:'a'+i,sb:'b'+k,result:i+'-'+k})){
+   const img=el(key),src=id+'/'+file+'.png';
+   if(img.getAttribute('src')!==src)img.src=src;
+   img.parentNode.href=src;img.parentNode.target='_blank';
+ }
+ el('sw').textContent=fmt(r.sw1);el('cube').textContent=fmt(r.cube_sw1);
+ el('err').textContent=fmt(r.rmse255,2);el('velocity').textContent=fmt(r.velocity_a,3)+' / '+fmt(r.velocity_b,3);
+ el('info').textContent='Базовый SW1 до палитры '+fmt(base.sw1)+' · до куба '+fmt(base.cube_sw1)+(r.w1?'　|　W1 до палитры '+fmt(r.w1)+' · до куба '+fmt(r.cube_w1):'');
+ document.querySelectorAll('[data-pos]').forEach(x=>x.setAttribute('aria-pressed',x.dataset.pos===i+','+k));
+}
+function move(d){p.selectedIndex=(p.selectedIndex+d+ids.length)%ids.length;show()}
+el('prev').onclick=()=>move(-1);el('next').onclick=()=>move(1);p.onchange=show;
+a.oninput=()=>{if(sync.checked)b.value=a.value;show()};
+b.oninput=()=>{if(sync.checked)a.value=b.value;show()};
+sync.onchange=()=>{if(sync.checked)b.value=a.value;show()};
+document.querySelectorAll('[data-pos]').forEach(x=>x.onclick=()=>{
+ [a.value,b.value]=x.dataset.pos.split(',');if(a.value!==b.value)sync.checked=false;show()
+});
+show();
+</script></html>
+
