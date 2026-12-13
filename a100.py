@@ -128,7 +128,7 @@ def verify_pack(z, mode):
         if index["source"] != "external-pairs" or len(rows) != N_AUTHORS:
             raise ValueError("Paired mode requires the external image/weight pack")
     elif (
-        index["source"] != "DIV2K"
+        index["source"] not in ("DIV2K", "DIV2K-sample")
         or index["source_sha256"] != TRAIN
         or len(rows) != 800
     ):

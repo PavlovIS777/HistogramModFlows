@@ -61,6 +61,16 @@ def options(argv=None):
     p.add_argument("--device", default="cuda" if torch.cuda.is_available() else "cpu")
     p.add_argument("--archive", type=Path, default=Path("data/valid.zip"))
     p.add_argument("--out", type=Path)
+    p.add_argument(
+        "--original",
+        action="store_true",
+        help="Measure both palettes using original image pixels",
+    )
+    p.add_argument(
+        "--sample-input",
+        action="store_true",
+        help="Feed fixed sampled RGB values to histogram encoder",
+    )
     args = p.parse_args(argv)
     size = SPLITS[args.split][1]
     if args.pairs is None:
@@ -94,8 +104,19 @@ def evaluate(model, args):
     with zipfile.ZipFile(args.archive) as z:
 
         def encode(number):
-            rgb = torch.from_numpy(encode_input(image(z, number))).to(args.device)
+            im = image(z, number)
+            rgb = torch.from_numpy(encode_input(im)).to(args.device)
             batch = rgb.view(1, 528, 528, 3)
+            if args.sample_input:
+                from pack_rf import sample_pixels
+
+                batch = (
+                    torch.from_numpy(sample_pixels(im, number))
+                    .to(args.device)
+                    .float()
+                    .view(1, 528, 528, 3)
+                    / 255
+                )
             if number == SPLITS[args.split][0]:
                 model(batch)  # one warm-up outside the measured interval
             start = clock()
@@ -110,6 +131,13 @@ def evaluate(model, args):
                 align_corners=False,
                 antialias=True,
             )
+            if args.original:
+                rgb = (
+                    torch.from_numpy(np.array(im).reshape(-1, 3))
+                    .to(args.device)
+                    .float()
+                    / 255
+                )
             return theta, rgb, small[0].permute(1, 2, 0).contiguous(), elapsed_ms
 
         def sample(rgb):

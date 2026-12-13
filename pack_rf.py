@@ -9,6 +9,7 @@ from pathlib import Path
 import zipfile
 
 from PIL import Image
+import numpy as np
 from prepare import check, TRAIN
 
 N_AUTHORS = 5826
@@ -48,6 +49,12 @@ def div2k(path):
             yield name, src.read(name), None
 
 
+def sample_pixels(im, number):
+    pixels = np.asarray(im.convert("RGB")).reshape(-1, 3)
+    idx = np.random.default_rng(42 + number).choice(len(pixels), SIZE**2, replace=False)
+    return pixels[idx]
+
+
 def write_pack(out, items, source, digest):
     out.parent.mkdir(parents=True, exist_ok=True)
     tmp = out.with_suffix(".partial")
@@ -58,9 +65,13 @@ def write_pack(out, items, source, digest):
         for i, (name, raw, weights) in enumerate(items, 1):
             with Image.open(io.BytesIO(raw)) as im:
                 rgb = (
-                    im.convert("RGB")
-                    .resize((SIZE, SIZE), Image.Resampling.BILINEAR)
-                    .tobytes()
+                    sample_pixels(im, i).tobytes()
+                    if source == "DIV2K-sample"
+                    else (
+                        im.convert("RGB")
+                        .resize((SIZE, SIZE), Image.Resampling.BILINEAR)
+                        .tobytes()
+                    )
                 )
             dst.writestr(f"rgb/{i:04d}.bin", rgb)
             row = dict(id=i, image=name, image_sha256=sha(raw), rgb_sha256=sha(rgb))
@@ -111,6 +122,7 @@ def upstream_manifest(root):
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     source = p.add_mutually_exclusive_group()
+    source.add_argument("--sample", action="store_true")
     source.add_argument(
         "--upstream",
         type=Path,
@@ -132,6 +144,10 @@ def main():
             paired(a.pairs),
             "external-pairs",
             sha(a.pairs.read_bytes()),
+        )
+    elif a.sample:
+        write_pack(
+            a.out or Path("data/sample528.zip"), div2k(a.train), "DIV2K-sample", TRAIN
         )
     else:
         write_pack(a.out or Path("data/div2k528.zip"), div2k(a.train), "DIV2K", TRAIN)

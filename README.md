@@ -1,5 +1,7 @@
 # HistogramModFlows
 
+[Resize versus random sampling on DIV2K with RF and 3D CNN](STUDY.md)
+
 See [A100.md](A100.md) for the separate paired-checkpoint and DIV2K reproduction pipelines.
 
 How much does the ModFlows velocity field change when the reference palette

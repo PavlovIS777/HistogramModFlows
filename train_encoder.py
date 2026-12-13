@@ -39,16 +39,17 @@ def load_bank(folder, kind):
 
 def queries(bank, batch, pixels, seed, device):
     # Draw independently of dropout, initialization and all global PRNG states.
-    g = torch.Generator().manual_seed(seed)
+    source = bank["x"].device
+    g = torch.Generator(device=source).manual_seed(seed)
     n, m, _ = bank["x"].shape
-    ids = torch.randperm(n, generator=g)[:batch]
-    idx = torch.randint(m, (batch, pixels), generator=g)
+    ids = torch.randperm(n, generator=g, device=source)[:batch]
+    idx = torch.randint(m, (batch, pixels), generator=g, device=source)
     x, z = [bank[key][ids[:, None], idx].to(device) for key in ("x", "z")]
-    t = torch.rand(batch, pixels, 1, generator=g).to(device)
+    t = torch.rand(batch, pixels, 1, generator=g, device=source).to(device)
     q = torch.lerp(x, z, t)
     with torch.no_grad():
         target = velocity(bank["theta"][ids].to(device), q, t)
-    transforms = torch.randint(8, (batch,), generator=g)
+    transforms = torch.randint(8, (batch,), generator=g, device=source)
     return ids, transforms, q, t, target
 
 
@@ -64,7 +65,7 @@ def features(bank, ids, transforms, kind, device):
     return torch.stack(frames).float() / 255
 
 
-def fit(a):
+def fit(a, dataset=None):
     device = torch.device(a.device)
     cuda = device.type == "cuda"
     if not cuda:
@@ -72,14 +73,18 @@ def fit(a):
     if a.bf16 and (not cuda or not torch.cuda.is_bf16_supported()):
         raise ValueError("BF16 requires a compatible CUDA GPU")
     torch.manual_seed(a.seed)
-    bank = load_bank(a.bank, a.kind)
+    if dataset is None:
+        bank = load_bank(a.bank, a.kind)
+        digest = fingerprint(a.bank / "manifest.json")
+    else:
+        bank, digest = dataset
     if not 1 <= a.batch <= len(bank["x"]):
         raise ValueError("Batch must fit the number of images in the bank")
     net = build_encoder(a.kind).to(device).train()
     opt = torch.optim.Adam(net.parameters(), lr=a.lr)
     config = dict(
         kind=a.kind,
-        bank_sha256=fingerprint(a.bank / "manifest.json"),
+        bank_sha256=digest,
         seed=a.seed,
         batch=a.batch,
         pixels=a.pixels,
@@ -89,6 +94,8 @@ def fit(a):
         device=a.device,
         torch=str(torch.__version__),
     )
+    if dataset is not None:
+        config["sampling_device"] = str(bank["x"].device)
     a.out.mkdir(exist_ok=True, parents=True)
     file = a.out / "last.ckpt"
     start = 0
@@ -148,7 +155,13 @@ def fit(a):
         opt.zero_grad(set_to_none=True)
         for offset in range(0, a.batch, a.micro):
             sl = slice(offset, offset + a.micro)
-            h = features(bank, ids[sl], transforms[sl], a.kind, device)
+            h = features(
+                bank,
+                ids[sl],
+                transforms[sl],
+                a.kind,
+                device,
+            )
             with torch.autocast(
                 device_type=device.type, enabled=a.bf16, dtype=torch.bfloat16
             ):
