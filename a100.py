@@ -162,13 +162,23 @@ def teachers(args, folder):
         if args.mode == "reproduce":
             cfg.update(
                 batch=51200,
-                steps=2 if args.smoke else 50000,
+                steps=(8 if getattr(args, "fast", False) else 2)
+                if args.smoke
+                else 50000,
                 seed=42,
                 torch=str(torch.__version__),
                 device=args.device,
                 lr=5e-4,
                 reflow_euler=100,
             )
+            if getattr(args, "fast", False):
+                cfg.update(
+                    group=args.group,
+                    batch=args.batch,
+                    graph=not args.eager and args.device == "cuda",
+                    bf16=args.bf16,
+                    format=2,
+                )
         folder.mkdir(parents=True, exist_ok=True)
         spec = folder / "config.json"
         if spec.exists():
@@ -180,6 +190,10 @@ def teachers(args, folder):
             atomic(spec, cfg)
         exports = folder / "state_dict"
         exports.mkdir(exist_ok=True)
+        if "group" in cfg:
+            from fast_rf import train_groups
+
+            train_groups(z, rows, folder, cfg)
         hashes = []
         for i, row in enumerate(rows[:count], 1):
             path = folder / f"{i:04d}.pt"
@@ -245,7 +259,20 @@ def main():
     p.add_argument("--device", choices=["cuda", "cpu"], default="cuda")
     p.add_argument("--until", choices=["rf", "bank", "cnn", "eval"], default="cnn")
     p.add_argument("--cnn-steps", type=int, default=10000)
+    p.add_argument("--fast", action="store_true")
+    p.add_argument("--batch", type=int, default=51200)
+    p.add_argument("--group", type=int, default=2)
+    p.add_argument("--bf16", action="store_true")
+    p.add_argument("--eager", action="store_true")
     args = p.parse_args()
+    if not (1 <= args.batch <= 528**2 and args.group > 0):
+        p.error("Invalid RF batch or group size")
+    if args.fast and args.mode != "reproduce":
+        p.error("Fast training applies only to reproduce")
+    if not args.fast and (
+        args.bf16 or args.eager or args.batch != 51200 or args.group != 2
+    ):
+        p.error("RF optimizations require --fast")
     if args.smoke and (args.mode != "reproduce" or args.count is not None):
         p.error("Smoke is a separate two-image reproduction")
     if args.cnn_steps < 1:
@@ -260,6 +287,8 @@ def main():
         "paired.zip" if args.mode == "paired" else "div2k528.zip"
     )
     root = args.out or Path("results/a100") / ("smoke" if args.smoke else args.mode)
+    if args.fast and args.out is None:
+        root = root.with_name(root.name + "_fast")
     rf, bank, cnn = root / "rf", root / "bank", root / "conv16"
     count = teachers(args, rf)
     if args.until == "rf":

@@ -1,0 +1,122 @@
+{
+  "gpu": "NVIDIA GeForce RTX 4070 Ti",
+  "torch": "2.13.0+cu130",
+  "steps": 200,
+  "results": [
+    {
+      "rf_s": 0.00688806049991399,
+      "target_s": 1.359061700059101,
+      "reflow_s": 0.006525280499481596,
+      "seconds_per_image": 672.0261116698384,
+      "batch": 51200,
+      "mode": "resize",
+      "repeat": 0
+    },
+    {
+      "rf_s": 0.007649774999590591,
+      "target_s": 1.5212871999247,
+      "reflow_s": 0.00720252149971202,
+      "seconds_per_image": 744.1361121650552,
+      "batch": 51200,
+      "mode": "sample",
+      "repeat": 0
+    },
+    {
+      "rf_s": 0.007341351499781013,
+      "target_s": 1.460482900030911,
+      "reflow_s": 0.0069384875003015625,
+      "seconds_per_image": 715.4524329041597,
+      "batch": 51200,
+      "mode": "sample",
+      "repeat": 1
+    },
+    {
+      "rf_s": 0.007170837000012397,
+      "target_s": 1.5418025999097154,
+      "reflow_s": 0.007046115000266581,
+      "seconds_per_image": 712.3894026138587,
+      "batch": 51200,
+      "mode": "resize",
+      "repeat": 1
+    },
+    {
+      "rf_s": 0.006998655999777839,
+      "target_s": 1.4948295999784023,
+      "reflow_s": 0.007133975999895483,
+      "seconds_per_image": 708.1264295836445,
+      "batch": 51200,
+      "mode": "resize",
+      "repeat": 2
+    },
+    {
+      "rf_s": 0.007177735500154086,
+      "target_s": 1.524620599928312,
+      "reflow_s": 0.0069093350000912325,
+      "seconds_per_image": 705.8781456121942,
+      "batch": 51200,
+      "mode": "sample",
+      "repeat": 2
+    },
+    {
+      "rf_s": 0.0009541354997782037,
+      "target_s": 1.4708906000014395,
+      "reflow_s": 0.0008142514998326078,
+      "seconds_per_image": 89.89024058054201,
+      "batch": 2048,
+      "mode": "resize",
+      "repeat": 0
+    },
+    {
+      "rf_s": 0.0009614059998420999,
+      "target_s": 1.490866900072433,
+      "reflow_s": 0.0008148940000683069,
+      "seconds_per_image": 90.30586689559279,
+      "batch": 2048,
+      "mode": "sample",
+      "repeat": 0
+    },
+    {
+      "rf_s": 0.000926144000259228,
+      "target_s": 1.4674715999281034,
+      "reflow_s": 0.0008226230001309886,
+      "seconds_per_image": 88.90582161943892,
+      "batch": 2048,
+      "mode": "sample",
+      "repeat": 1
+    },
+    {
+      "rf_s": 0.0009673504997044801,
+      "target_s": 1.5479540000669658,
+      "reflow_s": 0.0008515774999978021,
+      "seconds_per_image": 92.49435398518108,
+      "batch": 2048,
+      "mode": "resize",
+      "repeat": 1
+    },
+    {
+      "rf_s": 0.0009325935004744679,
+      "target_s": 1.5554435000522062,
+      "reflow_s": 0.0007910595001885668,
+      "seconds_per_image": 87.73809353320394,
+      "batch": 2048,
+      "mode": "resize",
+      "repeat": 2
+    },
+    {
+      "rf_s": 0.0009440544998506084,
+      "target_s": 1.5351721999468282,
+      "reflow_s": 0.0008082814997760579,
+      "seconds_per_image": 89.15197218128014,
+      "batch": 2048,
+      "mode": "sample",
+      "repeat": 2
+    }
+  ],
+  "sanity_check": {
+    "pixels": 2864160,
+    "held_out": 2585376,
+    "seconds": 2.49611740000546,
+    "train_rmse": 0.007960295304656029,
+    "held_out_rmse": 0.007982946932315826
+  }
+}
