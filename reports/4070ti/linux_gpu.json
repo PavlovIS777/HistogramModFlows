@@ -1,0 +1,61 @@
+{
+  "args": {
+    "images": null,
+    "reflow": 0,
+    "device": "cuda",
+    "flows": [
+      1,
+      8
+    ],
+    "hidden": [
+      1024
+    ],
+    "pixels": [
+      512
+    ],
+    "quality": null,
+    "seed": 42,
+    "steps": 100,
+    "warmup": 20,
+    "repeat": 3,
+    "hours": 8.0,
+    "budget": 100000,
+    "reserve": 0.2,
+    "out": "results/linux_gpu.json"
+  },
+  "torch": "2.4.0+cu121",
+  "gpu": "NVIDIA GeForce RTX 4070 Ti",
+  "os": "Linux",
+  "python": "3.9.25",
+  "cuda": "12.1",
+  "results": [
+    {
+      "flows": 1,
+      "hidden": 1024,
+      "pixels": 512,
+      "ms": 0.651,
+      "updates_s": 1536.13,
+      "capacity": 353,
+      "peak_MiB": 48,
+      "seconds_per_step": [
+        0.0006417817199999832,
+        0.0006509868099999494,
+        0.0006745113799999558
+      ]
+    },
+    {
+      "flows": 8,
+      "hidden": 1024,
+      "pixels": 512,
+      "ms": 0.8371,
+      "updates_s": 9557.1,
+      "capacity": 2200,
+      "peak_MiB": 91,
+      "seconds_per_step": [
+        0.0008341665199999681,
+        0.0008405018599999892,
+        0.0008370741899999246
+      ]
+    }
+  ]
+}

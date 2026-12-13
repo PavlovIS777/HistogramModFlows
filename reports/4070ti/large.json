@@ -1,0 +1,89 @@
+{
+  "args": {
+    "images": "Wallpaper",
+    "device": "cuda",
+    "flows": [
+      1,
+      4
+    ],
+    "hidden": [
+      64,
+      1024
+    ],
+    "pixels": [
+      51200
+    ],
+    "quality": null,
+    "seed": 42,
+    "steps": 20,
+    "warmup": 5,
+    "repeat": 3,
+    "hours": 8.0,
+    "budget": 100000,
+    "reserve": 0.2,
+    "out": "results/large.json"
+  },
+  "torch": "2.13.0+cu130",
+  "gpu": "NVIDIA GeForce RTX 4070 Ti",
+  "os": "Windows",
+  "python": "3.14.2",
+  "cuda": "13.0",
+  "results": [
+    {
+      "flows": 1,
+      "hidden": 64,
+      "pixels": 51200,
+      "ms": 0.666,
+      "updates_s": 1501.49,
+      "capacity": 345,
+      "peak_MiB": 70,
+      "seconds_per_step": [
+        0.0006734249996952713,
+        0.0006660050014033914,
+        0.0006317399995168671
+      ]
+    },
+    {
+      "flows": 4,
+      "hidden": 64,
+      "pixels": 51200,
+      "ms": 11.6981,
+      "updates_s": 341.93,
+      "capacity": 76,
+      "peak_MiB": 192,
+      "seconds_per_step": [
+        0.01169814500026405,
+        0.0116774850001093,
+        0.01170024999883026
+      ]
+    },
+    {
+      "flows": 1,
+      "hidden": 1024,
+      "pixels": 51200,
+      "ms": 9.8011,
+      "updates_s": 102.03,
+      "capacity": 23,
+      "peak_MiB": 632,
+      "seconds_per_step": [
+        0.009948269999586045,
+        0.009801074999268166,
+        0.009510214999318123
+      ]
+    },
+    {
+      "flows": 4,
+      "hidden": 1024,
+      "pixels": 51200,
+      "ms": 43.6967,
+      "updates_s": 91.54,
+      "capacity": 20,
+      "peak_MiB": 2442,
+      "seconds_per_step": [
+        0.04180759000009857,
+        0.043726540001807736,
+        0.043696675001410765
+      ]
+    }
+  ]
+}
