@@ -1,5 +1,39 @@
 # DIV2K preprocessing study on a single H100
 
+## Individual teacher audit
+
+Unpack the RF audit bundle in this directory. For a Git checkout run
+python rf_probes.py once with data/train.zip present. The bundle already
+contains the native probes and the 100 aggregate loss values from the
+original Resize run for group 129–192. A new experiment needs its own
+trace in data/resize_129_trace.json if aggregate verification is desired.
+
+    bash audit.sh resize
+    bash audit.sh compare
+    bash audit.sh replay
+
+Alternatively use bash audit.sh all once both teacher manifests exist.
+This runs compare and replay and writes rf-report.zip. No CNN checkpoints
+are required. The audit never modifies the saved models. Use the same
+device and PyTorch version for replay. Allow a separate GPU time slot.
+
+Each method sees the same 2400 ordered pairs with cyclic offsets 1, 137
+and 311. Style SW1 uses two disjoint native pixel draws of 4096 per image
+and 64 common directions. Cycle and cube metrics use the source draw.
+Gray SSIM uses 800 offset-one pairs on common 128-square previews.
+These are teacher training images, not a held-out CNN benchmark.
+Per-image flags indicate values above the 95th percentile of that method
+on the full set. They are screening indicators, not proof of failure.
+
+The optional replay trains only the 64 Resize RFs in a temporary directory.
+Check both booleans in verification.json before attributing the original
+spikes. loss_rank.csv sorts by the last logged batch, last10_mean averages
+ten sampled batches, and reflow_peaks.csv lists the largest contributor
+at each logged Reflow step. If replay differs, use these only as diagnostics
+of a new run. Final weights alone cannot identify historical loss spikes.
+
+## Training
+
 Use Python 3.11 or 3.12 with a CUDA PyTorch environment on a persistent GPU node.
 Allow 15 GB free plus your Python environment. Run in the unzipped Palette-H100
 directory. The bundle contains both train packs, validation images and the published
