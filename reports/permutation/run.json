@@ -1,0 +1,13 @@
+{
+  "pairs": 20,
+  "examples": 6,
+  "repeats": 5,
+  "seed": 42,
+  "device": "cuda",
+  "out": "results\\permutation",
+  "torch": "2.13.0+cu130",
+  "torchvision": "0.28.0+cu130",
+  "gpu": "NVIDIA GeForce RTX 4070 Ti",
+  "python": "3.14.2",
+  "checkpoint_sha256": "78ed4c2cee34424980ec9da25b0cc0281f9cc47702ea9507f8a36c22024540d0"
+}
