@@ -1,5 +1,7 @@
 # HistogramModFlows
 
+See [A100.md](A100.md) for the separate paired-checkpoint and DIV2K reproduction pipelines.
+
 How much does the ModFlows velocity field change when the reference palette
 is identical but pixel positions change? This repository contains the B6
 permutation study and individual RF teacher pilots. Neither

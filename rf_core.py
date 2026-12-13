@@ -3,12 +3,15 @@ import numpy as np
 from PIL import Image
 import torch
 
-from bench import Flows, pick, transport
+from bench import pick, transport
 
 
 def load_images(archive, ids, device):
     rows = []
     for number in ids:
+        if 'index.json' in archive.NameToInfo and f'rgb/{number:04d}.bin' in archive.NameToInfo:
+            rows.append(np.frombuffer(archive.read(f'rgb/{number:04d}.bin'),dtype=np.uint8).reshape(528,528,3))
+            continue
         with archive.open(f'DIV2K_train_HR/{number:04d}.png') as f, Image.open(f) as im:
             rows.append(np.asarray(im.convert('RGB').resize((528,528),Image.Resampling.BILINEAR)))
     return torch.tensor(np.stack(rows), device=device).view(len(rows),-1,3).float()/255

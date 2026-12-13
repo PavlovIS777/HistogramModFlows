@@ -103,8 +103,31 @@ def fit(a):
         if cuda:
             torch.cuda.set_rng_state(saved["gpu_rng"])
         del saved
-    elif any(a.out.iterdir()):
+    elif any(p.name != "last.ckpt.tmp" for p in a.out.iterdir()):
         raise ValueError("New run requires an empty --out")
+    else:
+        atomic(
+            file,
+            dict(
+                kind=a.kind,
+                step=0,
+                model=net.state_dict(),
+                config=config,
+                opt=opt.state_dict(),
+                rng=torch.get_rng_state(),
+                gpu_rng=torch.cuda.get_rng_state() if cuda else None,
+            ),
+        )
+    history = a.out / "history.jsonl"
+    if history.exists() and start < a.steps:
+        valid = []
+        for line in history.read_text().splitlines():
+            try:
+                if json.loads(line)["step"] <= start:
+                    valid.append(line + "\n")
+            except json.JSONDecodeError:
+                break
+        history.write_text("".join(valid), encoding="utf8")
     if start > a.steps:
         raise ValueError("Checkpoint already beyond requested steps")
     print(
