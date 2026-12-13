@@ -2,8 +2,84 @@
 
 How much does the ModFlows velocity field change when the reference palette
 is identical but pixel positions change? This repository contains the B6
-permutation study and an independent teacher training benchmark. Neither
+permutation study and individual RF teacher pilots. Neither
 experiment starts a full training run.
+
+## Stage 2.1 / Individual RGB teachers
+
+[Training, checkpoints and export](TEACHERS.md) · [Pilot results](reports/pilot/summary.csv)
+
+Use the environment setup below. The training archive is separate from the
+B6 experiment. Do not extract it. The pilot has no dependency on B6 weights.
+
+    uv run --no-project python prepare.py --train
+    uv run --no-project python pilot.py --device cuda
+    uv run --no-project python pilot_report.py --device cuda
+    uv run --no-project python pilot_view.py --device cuda
+
+Open results/pilot/gallery/index.html to compare every directed pair. For a
+quick pipeline test use --batch 512 --marks 10 20 --out results/mini on
+pilot.py and pass the same --out to the two reporting scripts. Reflow targets
+still require a 100-step solve. The pilot caches the common fork and finished
+branches. For periodic resume within a stage use train_teachers.py.
+
+### Protocol
+
+Eight individual 4 → 1024 → 3 tanh networks run together on DIV2K train
+0001–0008 resized to 528² (RGB, bilinear). FP32 Adam, learning rate 0.0005,
+seed 42. For each pixel batch size, save checkpoints at 1k, 5k, 10k, 25k and
+50k updates. At 25k fork a single checkpoint. Both branches reset Adam.
+Ordinary RF keeps independent pairs. Reflow generates a fixed target for
+every RGB pixel with 100 forward Euler steps, then trains on matched pairs.
+Each 50k branch includes its shared first 25k updates in the reported time.
+Timings include Reflow target creation but exclude data loading, evaluation,
+export and checkpoint I/O. Runs share the workstation with desktop processes
+and some interim reporting. Treat wall times as estimates.
+
+Compared with the upstream script, this is a reduced budget with pixel
+sampling with replacement and fresh uniform targets in RF. Every checkpoint
+uses independent evaluation draws from the same images, not a held-out test
+of generalization. Each flow fits one photograph by design.
+
+- [Per image](reports/pilot/per_image.csv) compares 4096 forward colors to
+  uniform RGB with sliced W1 (64 projections), counts the fraction of points
+  outside the cube before clipping, and measures unclipped forward/inverse
+  reconstruction RMSE on the unit scale.
+- [Per pair](reports/pilot/pairs.csv) measures SW1 of clipped transfer output
+  against target colors using 4096 fixed pixel samples per image, 64 shared
+  projections and 8 Euler steps each way. This uses all 56 directed pairs.
+  Pilot console transfer_sw1 is only a quick diagnostic on 8 cyclic pairs.
+- [Solver sweep](reports/pilot/solver.csv) varies steps per direction for
+  final models, using the same samples. All 56 pairs reuse the same 8 images.
+  They are not independent replicates.
+- [Curves](reports/pilot/curves.png) summarize this pilot. The HTML gallery
+  shows downscaled examples. All weights, photographs and outputs remain local.
+
+
+### Findings on the RTX 4070 Ti
+
+| Pixels per image | Schedule | Seconds per group of 8 | Cube SW1 | Transfer SW1 | Cycle RMSE | Outside cube |
+|---:|---|---:|---:|---:|---:|---:|
+| 512 | RF | 32.3 | 0.0681 | 0.0539 | 0.0622 | 6.0% |
+| 512 | RF + Reflow | 42.6 | 0.0620 | 0.0296 | 0.0033 | 10.4% |
+| 2048 | RF | 141.5 | 0.0587 | 0.0495 | 0.0629 | 6.3% |
+| 2048 | RF + Reflow | 153.3 | 0.0571 | 0.0318 | 0.0034 | 10.9% |
+| 8192 | RF | 577.6 | 0.0561 | 0.0500 | 0.0645 | 5.4% |
+| 8192 | RF + Reflow | 589.6 | 0.0546 | 0.0323 | 0.0040 | 10.0% |
+
+With eight Euler steps per direction the best mean transfer SW1 was 0.02964
+for 512 pixels, 25k RF updates plus 25k Reflow updates. This reduced the mean
+error by 45% vs matched RF alone and improved 55 of 56 directed pairs. Two
+steps per direction already achieved 0.02986. At 32 steps plain RF with
+2048 pixels reached 0.02599, the lowest measured error across solver settings.
+Reflow increased the fraction of forward samples outside the cube in all three
+comparisons. The preferred recipe depends on the integration budget.
+
+For an eight-step deployment choose the 512-pixel Reflow recipe in TEACHERS.md.
+At 42.63 seconds per group, 100 groups need about 71 minutes of training or
+89 minutes with 20% of wall time reserved for overhead. This excludes encoder
+training. The estimate is based on one group, one seed and a shared GPU.
+
 
 ## Joint content and style permutations
 
