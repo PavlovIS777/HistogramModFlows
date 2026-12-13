@@ -1,38 +1,69 @@
-<!doctype html><html lang="ru"><meta charset="utf-8">
+<!doctype html>
+<html lang="ru"><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>ModFlows · перестановка пикселей</title>
+<title>HistogramModFlows · Перенос цвета</title>
 <style>
-body{background:#12161c;color:#f5f6fa;font:16px system-ui;margin:3vw auto;width:min(94vw,1300px)}
-h1{font-size:clamp(20px,3vw,34px);letter-spacing:-.03em}p,figcaption{color:#c1cbd9}
-nav,main,footer{display:flex;align-items:center;gap:18px}nav{flex-wrap:wrap}
-select,button{padding:9px;background:#273345;color:white;border:1px solid #49566a;border-radius:6px}
-input{flex:1;accent-color:#63dfce}output{color:#63dfce;font-size:23px;width:62px}
-figure{margin:0;flex:1;min-width:0}img{width:100%;height:min(29vw,49vh);object-fit:contain;background:#090c10}
-figcaption{margin:18px 0 8px}footer{margin-top:20px;flex-wrap:wrap}strong{color:#63dfce}
-@media(max-width:680px){main{flex-wrap:wrap}figure{flex:1 0 44%}img{height:42vw}}
+*{box-sizing:border-box}body{background:#101216;color:#f5f6fa;font:15px/1.45 system-ui;margin:clamp(16px,3vw,48px) auto;width:min(94vw,1600px);font-variant-numeric:tabular-nums}
+header,nav,.switch,.adjust,figcaption,footer{display:flex;align-items:center;gap:12px}
+header,figcaption,footer{justify-content:space-between}header,footer{flex-wrap:wrap}
+small,b,output{color:#7ee4cb}small{font-size:12px;letter-spacing:.13em;font-weight:650}
+h1{font-size:clamp(21px,2.4vw,36px);letter-spacing:-.04em;margin:4px 0}
+p,span,footer{color:#aab2c0}p{margin:8px 0 18px}
+select,button{padding:9px 13px;background:#20252d;color:white;border:1px solid #39414c;border-radius:8px;font:inherit;cursor:pointer}
+button:hover,select:hover{border-color:#7ee4cb}
+nav{background:#1b1f26;padding:14px 18px;border-radius:12px;gap:22px}
+.adjust{flex:1;min-width:0}input{flex:1;min-width:40px;accent-color:#7ee4cb;cursor:pointer}
+output{font-size:22px;min-width:60px;text-align:right;font-weight:600}
+main,.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:clamp(10px,1vw,20px)}
+figure{margin:0;min-width:0}figure a{display:block;background:#08090b;border-radius:10px;overflow:hidden;cursor:zoom-in}
+img{display:block;width:100%;height:min(23vw,48vh);object-fit:contain}
+figcaption{margin:20px 0 9px;font-weight:600;font-size:clamp(14px,1.15vw,19px)}
+figcaption span{font-size:13px;font-weight:400}
+.stats{grid-template-columns:repeat(3,1fr);margin:22px 0 14px;border-block:1px solid #343841;padding:14px 0}
+strong{font-size:22px;margin-top:3px;display:block;font-weight:550}
+footer,a{font-size:13px}a{color:#7ee4cb}
+@media(max-width:1050px){main{grid-template-columns:1fr 1fr}img{height:min(37vw,28vh)}nav{flex-wrap:wrap;gap:8px}.adjust{flex-basis:100%}figcaption{margin:10px 0 5px}}
+@media(max-width:600px){body{font-size:13px}figcaption{align-items:flex-start;flex-direction:column;gap:0}nav{padding:9px}strong{font-size:17px}.stats span{font-size:11px}.switch{gap:6px}button,select{padding:6px 9px}}
 </style>
-<h1>Как перестановка цветов меняет перенос?</h1>
-<p>ModFlows B6 · DIV2K · повтор 1. Двигайте ползунок или нажимайте ← и →. Нажмите на изображение для просмотра в полном размере.</p>
-<nav><label>Референс <select id="pair"></select></label><label for="slider">Доля перемешанных позиций</label>
-<input id="slider" type="range" min="0" max="10" value="5"><output id="pct"></output><button id="reset">Исходный вид</button></nav>
+<header><div><small>MODFLOWS B6　 /　 DIV2K</small><h1>Перенос цвета при перестановке пикселей</h1></div>
+<div class="switch"><button id="prev" aria-label="Предыдущая пара">←</button><select id="pair" aria-label="Пара изображений"></select><button id="next" aria-label="Следующая пара">→</button></div></header>
+<p>Перемешиваем только Style Image. Каждый пиксель сохраняет свой цвет. Content Image остаётся без изменений.</p>
+<nav><label for="slider">Доля выбранных пикселей</label><div class="adjust"><span>0%</span><input id="slider" type="range" min="0" max="10" value="5"><span>100%</span><output id="pct" for="slider"></output></div><button id="reset">Сбросить до 0%</button></nav>
 <main>
-<figure><figcaption>Референс после перестановки</figcaption><a><img id="styleImg" alt="Референс"></a></figure>
-<figure><figcaption>Перенос без перестановки</figcaption><a><img id="base" alt="Оригинальный перенос"></a></figure>
-<figure><figcaption>Перенос после перестановки</figcaption><a><img id="result" alt="Результат"></a></figure>
-</main><footer id="stats"></footer><p id="links"></p>
+<figure><figcaption>Content Image <span id="cid"></span></figcaption><a><img id="content" alt="Исходный кадр"></a></figure>
+<figure><figcaption>Style Image <span id="sid"></span></figcaption><a><img id="style" alt="Исходная палитра"></a></figure>
+<figure><figcaption>Shuffled Style <b id="frac"></b></figcaption><a><img id="shuffled" alt="Стиль с перестановкой"></a></figure>
+<figure><figcaption>Color Transfer <b>Результат</b></figcaption><a><img id="result" alt="Итоговый перенос"></a></figure>
+</main>
+<section class="stats">
+<div><span>Изменение поля скоростей</span><strong id="vel"></strong></div>
+<div><span>RMSE переноса относительно 0% · RGB 0–255</span><strong id="err"></strong></div>
+<div><span>Расстояние до палитры · SW1</span><strong id="dist"></strong></div>
+</section>
+<footer><span id="note"></span><a id="sheet" target="_blank">Сравнить пять уровней ↗</a></footer>
+<p style="font-size:13px">Оба изображения стиля показаны в размере входа энкодера 528 × 528. Нажмите на снимок, чтобы открыть его отдельно. Клавиши ← → меняют долю перестановки.</p>
 <script>
 const rows=/*DATA*/[], el=id=>document.getElementById(id);
 const pair=el('pair'), slider=el('slider');
-for(const id of new Set(rows.map(r=>r.style)))pair.add(new Option(id,id));
+const ids=[...new Set(rows.map(r=>r.style))];
+ids.forEach((id,i)=>pair.add(new Option('Пара '+(i+1)+' / '+ids.length,id)));
 function show(){
  const b=pair.value,k=+slider.value,r=rows.find(x=>x.style===b&&Math.round(x.alpha*10)===k);
- el('pct').textContent=k*10+'%';
- for(const [id,file] of [['styleImg','shuffle'+k],['base','p0'],['result','p'+k]]){
-  const img=el(id);img.src=b+'_'+file+'.png';img.parentNode.href=img.src;img.parentNode.target='_blank';
+ el('pct').textContent=el('frac').textContent=k*10+'%';
+ el('cid').textContent='#'+r.content;el('sid').textContent='#'+b;
+ for(const [id,file] of [['content','content'],['style','shuffle0'],['shuffled','shuffle'+k],['result','p'+k]]){
+  const img=el(id),src=b+'_'+file+'.png';
+  if(img.getAttribute('src')!==src)img.src=src;
+  img.parentNode.href=src;img.parentNode.target='_blank';
  }
- el('stats').innerHTML='Изменение скорости <strong>'+Number(r.velocity).toFixed(4)+'</strong> RMSE (0–255) <strong>'+(255*r.rmse).toFixed(2)+'</strong> SW1 до палитры <strong>'+Number(r.sw1).toFixed(4)+'</strong>';
- el('links').innerHTML='<a style="color:inherit" href="'+b+'_content.png">Исходный кадр '+r.content+'</a> · <a style="color:inherit" href="'+b+'_comparison.png">Сравнение пяти уровней</a>';
+ el('vel').textContent=Number(r.velocity).toFixed(4);
+ el('err').textContent=(255*r.rmse).toFixed(2);
+ el('dist').textContent=Number(r.sw1).toFixed(4);
+ el('note').textContent='Выбрано '+Math.floor(528*528*(k/10)).toLocaleString('ru-RU')+' из 278 784 позиций · повтор 1';
+ el('sheet').href=b+'_comparison.png';
 }
+function move(d){pair.selectedIndex=(pair.selectedIndex+d+ids.length)%ids.length;show()}
+el('prev').onclick=()=>move(-1);el('next').onclick=()=>move(1);
 slider.oninput=pair.onchange=show;el('reset').onclick=()=>{slider.value=0;show()};
 document.onkeydown=e=>{if(e.target!==slider&&e.target!==pair&&['ArrowLeft','ArrowRight'].includes(e.key)){slider.value=+slider.value+(e.key==='ArrowLeft'?-1:1);show()}};
 show();

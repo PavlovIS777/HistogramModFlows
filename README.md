@@ -156,6 +156,7 @@ To view the whole 20-pair gallery without recomputing all five repeats:
     uv run --no-project python gallery.py results/gallery
 
 Open results/gallery/index.html locally. Select a reference and move the slider.
-The middle column is the original transfer. Each input is the actual 528 x 528
+The four panels show content, original style at encoder resolution, shuffled style and the resulting transfer. Each input is the actual 528 x 528
 RGB array before the upstream reshape. Click a thumbnail to view the PNG.
 The comparison sheets show 0, 10, 30, 50 and 100 percent selected positions.
+
